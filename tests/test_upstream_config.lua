@@ -88,8 +88,8 @@ check(got, 'diagnostics published with upstream config', 'count=' .. #vim.diagno
 -- lspconfig's plugin file defers to the core `:lsp` command and defines no
 -- alias, so fall back to the aliased command directly.
 local info_cmd = vim.fn.exists(':LspInfo') == 2 and 'LspInfo' or 'checkhealth vim.lsp'
-local lspinfo_ok = pcall(vim.cmd, info_cmd)
-local lines = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), '\n')
+local run_health = dofile(vim.fs.joinpath(root, 'tests', 'health_helper.lua'))
+local lspinfo_ok, lines = run_health(info_cmd)
 check(lspinfo_ok and lines:lower():match('agentscript') ~= nil, (':%s shows agentscript client'):format(info_cmd))
 
 print(failures == 0 and 'UPSTREAM CONFIG TEST PASSED' or (failures .. ' TEST(S) FAILED'))

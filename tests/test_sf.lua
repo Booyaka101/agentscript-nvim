@@ -660,10 +660,11 @@ check(ends() == ends_before + 2, 'VimLeavePre then wipeout: end runs once per se
 
 -- :checkhealth runs the same sf the commands do -----------------------------
 
-vim.cmd('silent checkhealth agentscript-nvim')
-local report = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), '\n')
+local run_health = dofile(vim.fs.joinpath(root, 'tests', 'health_helper.lua'))
+local health_ok, report = run_health('silent checkhealth agentscript-nvim')
 check(
-  report:find('sf: @salesforce/cli/2.151.7 win32-x64 node-v22.18.0', 1, true)
+  health_ok
+    and report:find('sf: @salesforce/cli/2.151.7 win32-x64 node-v22.18.0', 1, true)
     and report:find('sf agent validate authoring-bundle --help exits 0', 1, true),
   'checkhealth: sf version and the agent command',
   report:match('agentscript%-nvim: sf.*') or report

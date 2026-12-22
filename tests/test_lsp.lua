@@ -111,8 +111,8 @@ for _, d in ipairs(vim.diagnostic.get(sample_buf)) do
 end
 
 -- :checkhealth agentscript-nvim runs without error and reports a server
-local health_ok = pcall(vim.cmd, 'checkhealth agentscript-nvim')
-local health_lines = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), '\n')
+local run_health = dofile(vim.fs.joinpath(root, 'tests', 'health_helper.lua'))
+local health_ok, health_lines = run_health('checkhealth agentscript-nvim')
 check(
   health_ok and health_lines:match('agentscript%-nvim') and health_lines:match('server:') ~= nil,
   'checkhealth agentscript-nvim reports a server'

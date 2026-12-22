@@ -170,10 +170,9 @@ local function run_install(opts)
   return finished and ok_r, tostring(msg_r), level_r
 end
 
+local run_health = dofile(vim.fs.joinpath(root, 'tests', 'health_helper.lua'))
 local function health()
-  vim.cmd('checkhealth agentscript-nvim')
-  local text = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), '\n')
-  vim.cmd('bwipeout')
+  local _, text = run_health('checkhealth agentscript-nvim', { wipe = true })
   return text
 end
 
