@@ -34,11 +34,19 @@ M.FETCH_TIMEOUT_MS = 60000
 M.COMPILE_TIMEOUT_MS = 300000
 
 -- Verification snippets. `escalate` comes from upstream's corpus
--- (test/corpus/procedures.txt) and is an ERROR node under 2.7.2. The pin,
--- and any version the user asks for by name, only has to parse the baseline.
+-- (test/corpus/procedures.txt) and is an ERROR node under 2.7.2. Each entry
+-- accepts either `subagent` (late-2026) or legacy `topic` block syntax so
+-- builds stay compatible across grammar generations. The pin, and any version
+-- the user asks for by name, only has to parse the baseline.
 M.SNIPPETS = {
-  escalate = 'topic test:\n   instructions: ->\n      if @var.escalate_needed:\n         escalate\n',
-  baseline = 'topic test:\n   instructions: ->\n      if @var.escalate_needed:\n         transition to @topic.escalation\n',
+  escalate = {
+    'subagent test:\n   instructions: ->\n      if @var.escalate_needed:\n         escalate\n',
+    'topic test:\n   instructions: ->\n      if @var.escalate_needed:\n         escalate\n',
+  },
+  baseline = {
+    'subagent test:\n   instructions: ->\n      if @var.escalate_needed:\n         transition to @subagent.escalation\n',
+    'topic test:\n   instructions: ->\n      if @var.escalate_needed:\n         transition to @topic.escalation\n',
+  },
 }
 
 -- Upstream's highlights.scm (3.2.1) has no captures for these. Each pattern
@@ -46,6 +54,7 @@ M.SNIPPETS = {
 -- because a query naming an unknown node does not compile.
 local EXTRA_HIGHLIGHTS = {
   '(escalate_statement) @keyword',
+  '"subagent" @keyword',
   '"render" @keyword',
   '"show_and_return" @keyword',
   '"when" @keyword',
@@ -341,11 +350,19 @@ function M.verify(parser_file, pkg_dir, snippet)
     local qerr = tostring(query):gsub('^.-%.lua:%d+: ', ''):match('[^\n]*'):gsub(':$', '')
     return false, 'highlights.scm does not compile against its own parser: ' .. qerr
   end
-  local root = vim.treesitter.get_string_parser(M.SNIPPETS[snippet], lang):parse()[1]:root()
-  if root:has_error() then
-    return false, snippet .. ' snippet parses to an ERROR node: ' .. root:sexpr()
+  local candidates = assert(M.SNIPPETS[snippet], 'unknown snippet: ' .. tostring(snippet))
+  if type(candidates) == 'string' then
+    candidates = { candidates }
   end
-  return true, 'highlights compile, ' .. snippet .. ' snippet parses clean'
+  local last_sexpr
+  for _, src in ipairs(candidates) do
+    local root = vim.treesitter.get_string_parser(src, lang):parse()[1]:root()
+    if not root:has_error() then
+      return true, 'highlights compile, ' .. snippet .. ' snippet parses clean'
+    end
+    last_sexpr = root:sexpr()
+  end
+  return false, snippet .. ' snippet parses to an ERROR node: ' .. tostring(last_sexpr)
 end
 
 -- Move a verified build to parser/agentscript-<version>.<ext>. A loaded

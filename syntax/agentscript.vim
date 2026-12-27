@@ -7,7 +7,7 @@ if exists('b:current_syntax')
 endif
 
 " Top-level / structural blocks
-syn keyword agentscriptBlock config system variables language topic connections actions
+syn keyword agentscriptBlock config system variables language topic subagent connections actions
 syn keyword agentscriptBlock start_agent reasoning before_reasoning after_reasoning
 syn keyword agentscriptField description instructions messages welcome error agent_name default_agent_user default_locale
 

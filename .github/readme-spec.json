@@ -2,46 +2,46 @@
   "title": "agentscript-nvim",
   "repo_slug": "agentscript-nvim",
   "category": "NEOVIM / LSP",
-  "meta_right": "v0.5.0 · LUA · MIT",
-  "tagline": "Neovim support for Salesforce Agent Script (.agent): verified LSP, tree-sitter, and fallback syntax.",
+  "meta_right": "v0.6.0 · LUA · MIT",
+  "tagline": "Neovim support for Salesforce Agent Script (.agent): verified LSP, optional tree-sitter, and sf org commands.",
   "schematic": "web",
   "status": "ok",
   "metrics": [
     ["REQUIRE", "Neovim 0.11+ / Node"],
     ["LSPCONFIG", "PR #4483 merged"],
-    ["COMMANDS", "5 user commands"],
+    ["COMMANDS", "10 user commands"],
     ["CI MATRIX", "Ubuntu + Windows"]
   ],
   "buttons": [
     {"label": "INSTALL", "primary": true},
     {"label": "COMMANDS"},
-    {"label": "RELEASE v0.5.0"}
+    {"label": "RELEASE v0.6.0"}
   ],
   "pipeline": [
-    {"title": "Detect", "lines": ["*.agent / *.ascript", "# @dialect: header"]},
+    {"title": "Detect", "lines": ["*.agent / *.ascript", "sfdx-project.json root"]},
     {"title": "Install", "lines": ["npm view + staging", "atomic active.json"]},
-    {"title": "Verify", "lines": ["LSP initialize check", "rollback on failure"], "accent": true},
-    {"title": "Highlight", "lines": ["tree-sitter 3.2.1", "fallback regex syntax"]},
-    {"title": "Org Flow", "lines": ["sf validate errors", "preview chat split"]}
+    {"title": "Verify", "lines": ["LSP initialize check", "semanticTokens + rollback"], "accent": true},
+    {"title": "Highlight", "lines": ["LSP semantic tokens", "optional TS / regex"]},
+    {"title": "Org Flow", "lines": ["validate + publish", "preview + MCP actions"]}
   ],
   "telemetry_chart": {
-    "subtitle": "SOURCE BUDGETS / V0.5.0 TIMEOUT GUARDS",
+    "subtitle": "SOURCE BUDGETS / V0.6.0 TIMEOUT GUARDS",
     "rows": [
       {"label": "LSP initialize verify", "pct": 0.05, "value": "15s round-trip", "tone": "accent"},
-      {"label": "sf preview send / end", "pct": 0.20, "value": "60s per turn", "tone": "forest"},
-      {"label": "npm install & sf start", "pct": 0.40, "value": "120s bounded", "tone": "neutral"},
+      {"label": "sf validate / MCP actions", "pct": 0.40, "value": "120s bounded", "tone": "forest"},
+      {"label": "sf publish authoring-bundle", "pct": 0.60, "value": "180s deploy cap", "tone": "neutral"},
       {"label": "Tree-sitter compile", "pct": 1.00, "value": "300s C build cap", "tone": "neutral"}
     ]
   },
   "demo": {
     "title": "agentscript-nvim · nvim",
     "lines": [
-      {"kind": "cmd", "text": "nvim aiAuthoringBundles/MyAgent/MyAgent.agent"},
+      {"kind": "cmd", "text": "nvim aiAuthoringBundles/Support_Bot/Support_Bot.agent"},
       {"kind": "dim", "text": ":AgentScriptInstall   # npm view -> staging dir -> LSP initialize -> active.json"},
-      {"kind": "ok", "text": "OK  agentscript LSP initialized; active generation verified"},
-      {"kind": "dim", "text": ":AgentScriptTSBuild   # npm pack -> cc/gcc/clang/zig -> escalate parse check"},
-      {"kind": "ok", "text": "OK  tree-sitter grammar: 3.2.1 via current path, verification passed"},
-      {"kind": "accent", "text": ":AgentScriptValidate  # diagnostics + quickfix from sf agent validate"}
+      {"kind": "ok", "text": "OK  LSP semantic tokens supported; tree-sitter optional"},
+      {"kind": "dim", "text": ":AgentScriptMcpActions mcp-server-id=0XS000000000001 tool=lookup_order"},
+      {"kind": "ok", "text": "OK  generated 1 MCP action for Support_Bot (subagent order_status)"},
+      {"kind": "accent", "text": ":AgentScriptPublish! source-type=Bot  # deploy + inline diagnostics"}
     ]
   },
   "telemetry": {

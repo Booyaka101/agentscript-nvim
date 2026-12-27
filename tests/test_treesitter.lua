@@ -459,8 +459,44 @@ check(d1:match('ERROR node') ~= nil, 'verify: 2.7.2 detail names the ERROR node'
 
 local pin_query = ts.highlights(sources[ts.PIN])
 check(
-  pin_query:match('"is not" @keyword') ~= nil and pin_query:match('escalate_statement') == nil,
+  pin_query:match('"is not" @keyword') ~= nil
+    and pin_query:match('escalate_statement') == nil
+    and pin_query:match('"subagent" @keyword') == nil,
   'extra captures: only the nodes 2.7.2 defines are added'
+)
+
+-- Guarded `"subagent" @keyword` capture: appended only when node-types.json defines "subagent".
+local subagent_pkg = vim.fs.joinpath(tmp_root, 'subagent-node-pkg')
+vim.fn.mkdir(vim.fs.joinpath(subagent_pkg, 'queries'), 'p')
+vim.fn.mkdir(vim.fs.joinpath(subagent_pkg, 'src'), 'p')
+assert(install.write_file(vim.fs.joinpath(subagent_pkg, 'queries', 'highlights.scm'), '(id) @variable\n'))
+assert(install.write_json(vim.fs.joinpath(subagent_pkg, 'src', 'node-types.json'), {
+  { type = 'subagent', named = false },
+}))
+check(
+  ts.highlights(subagent_pkg):find('"subagent" @keyword', 1, true) ~= nil,
+  'extra captures: appends "subagent" @keyword when node-types.json defines it'
+)
+
+-- Verification accepts either subagent or topic snippets.
+local saved_snippets = ts.SNIPPETS
+ts.SNIPPETS = {
+  escalate = {
+    'subagent test:\n   instructions: ->\n      if @var.escalate_needed:\n         escalate\n',
+  },
+}
+local sub_ok, sub_detail = ts.verify(built_321, sources['3.2.1'], 'escalate')
+ts.SNIPPETS = {
+  escalate = {
+    'topic test:\n   instructions: ->\n      if @var.escalate_needed:\n         escalate\n',
+  },
+}
+local top_ok, top_detail = ts.verify(built_321, sources['3.2.1'], 'escalate')
+ts.SNIPPETS = saved_snippets
+check(
+  sub_ok and top_ok,
+  'verify: accepts either subagent or topic syntax',
+  tostring(sub_detail) .. ' | ' .. tostring(top_detail)
 )
 
 -- (c) offline: keep a recorded parser; build the pin from npm's cache only

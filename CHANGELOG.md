@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.6.0 - 2026-12-27
+
+Late-2026 Salesforce Agent Script parity (`subagent` keyword, LSP semantic tokens, DX root markers) and in-editor publishing and MCP action generation through the Salesforce CLI.
+
+### Added
+
+- `:AgentScriptPublish[!] [name] [source-type=Bot]` wraps `sf agent publish authoring-bundle --api-name <name>` using the existing bundle discovery, `target_org`, Windows `run.js` resolution, and `--json` decoding. `!` passes `--skip-retrieve`, and `source-type=Bot` passes `--source-type Bot` with strict flag allowlisting so arbitrary CLI tokens are rejected before spawning `sf`.
+- Publish compile failures feed `sf`'s JSON error envelope into `sf.diagnostics()` to populate buffer diagnostics (`sf agent publish`) and quickfix entries, and a clean publish clears both. Uses `PUBLISH_TIMEOUT_MS = 180000` (3 minutes) and refuses concurrent publishes of the same bundle.
+- `:AgentScriptMcpActions [key=value ...]` and non-interactive `require('agentscript-nvim.sf').mcp_actions(opts, on_done)` wrap `sf agent mcp asset afscript` to inject MCP server tool action blocks into an authoring bundle. Accepts `mcp-server-id`, repeatable `tool` / `asset-id`, optional `subagent` (auto-inferred from the enclosing `subagent <name>:` or `start_agent <name>:` block at the cursor), and optional `bundle`. Prompts via `vim.ui.input` only for omitted required arguments in interactive calls.
+- After `:AgentScriptMcpActions` writes to the local `.agent` file, clean buffers reload automatically via `:checktime`; modified buffers skip reload and warn so unsaved edits are never clobbered.
+- `:AgentScriptMcpList [mcp-server-id]` browses org MCP servers (`sf agent mcp list --json`) and allowlisted tools (`sf agent mcp asset list --json`) via `vim.ui.select`, then injects the selected tool into the current authoring bundle and subagent without typing IDs.
+- `:AgentScriptTestRun [name] [wait=N] [test-runner=agentforce-studio|testing-center]` runs `sf agent test run --json` (or picks from `sf agent test list --json` when `[name]` is omitted), parses both Agentforce Studio (`testScorerResults`) and legacy Testing Center (`testResults`) failures into inline diagnostics (`agentscript-sf-test`) and quickfix entries, and blocks concurrent runs of the same test.
+- `:AgentScriptPreviewEnd [name]` explicitly ends an active (or still-starting) preview session and closes its split without double-ending on wipeout.
+- Opt-in `validate_on_save = true` option in `setup()` runs `:AgentScriptValidate` on `BufWritePost` for authoring bundle buffers while silently skipping loose `.agent` files.
+- `install.verify()` records whether the language server advertises `semanticTokensProvider` in `agentscript-nvim-state.json` (`semanticTokens`).
+- `:checkhealth agentscript-nvim` checks both active `agentscript` LSP clients and managed install state for `semanticTokensProvider`, reporting Tree-sitter as optional when LSP semantic tokens are available instead of nudging users to install a C compiler.
+- Offline tests across Windows and Linux covering `subagent` cursor-block inference (including indentation and comments), `:AgentScriptPublish` argv/allowlisting/diagnostics/concurrent guard/timeout, `:AgentScriptMcpActions` reload and modified-buffer safety, `root_markers` order, `subagent` syntax and tree-sitter guards, and `:checkhealth` semantic-token output.
+
+### Changed
+
+- `syntax/agentscript.vim`: added `subagent` to `agentscriptBlock` while keeping `topic` for backward compatibility with older scripts; `@subagent.*` references highlight under `agentscriptRef`.
+- `lsp/agentscript.lua`: updated `root_markers` to `{ 'sfdx-project.json', 'package.json', '.git' }` so Salesforce DX projects without a root `package.json` anchor the LSP workspace cleanly.
+- `lua/agentscript-nvim/treesitter.lua`: added guarded `'"subagent" @keyword'` to `EXTRA_HIGHLIGHTS` (appended only when `node-types.json` defines it) and accepted either `subagent` or `topic` in verification snippets so `:AgentScriptTSBuild` works across newer and legacy grammar packages.
+
 ## 0.5.0 - 2026-11-01
 
 - Confirm timed-out process-tree termination before cleanup or unlocking. Retain

@@ -1,0 +1,17 @@
+{
+  "status": 0,
+  "result": {
+    "mcpServers": [
+      {
+        "id": "0XS000000000001",
+        "name": "Orders_MCP",
+        "label": "Orders MCP",
+        "type": "EXTERNAL",
+        "status": "ACTIVE",
+        "serverUrl": "https://orders.example.com/mcp",
+        "description": "Order lookup and returns tools"
+      }
+    ]
+  },
+  "warnings": []
+}

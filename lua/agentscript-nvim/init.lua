@@ -12,9 +12,13 @@ M.opts = {
   extra_extensions = true,
   -- Notify (once) when no working server is found, with install instructions.
   install_hint = true,
-  -- Org for :AgentScriptValidate and :AgentScriptPreview (alias or username);
+  -- Org for :AgentScriptValidate, :AgentScriptPreview, :AgentScriptPublish,
+  -- :AgentScriptMcpActions, :AgentScriptMcpList, and :AgentScriptTestRun;
   -- nil uses sf's default org.
   target_org = nil,
+  -- Opt-in: automatically run :AgentScriptValidate when saving an authoring
+  -- bundle .agent file (silent no-op for non-bundle .agent files).
+  validate_on_save = false,
 }
 
 local function register_filetypes(opts)
@@ -133,6 +137,25 @@ function M.setup(opts)
       end
     end,
   })
+
+  local save_group = vim.api.nvim_create_augroup('agentscript-nvim-validate-on-save', { clear = true })
+  if opts.validate_on_save then
+    vim.api.nvim_create_autocmd('BufWritePost', {
+      group = save_group,
+      callback = function(ev)
+        if not vim.api.nvim_buf_is_valid(ev.buf) or vim.bo[ev.buf].filetype ~= 'agentscript' then
+          return
+        end
+        vim.api.nvim_buf_call(ev.buf, function()
+          local sf = require('agentscript-nvim.sf')
+          -- Silent no-op for scratch .agent files outside an authoring bundle.
+          if sf.bundle() then
+            sf.validate()
+          end
+        end)
+      end,
+    })
+  end
 end
 
 return M

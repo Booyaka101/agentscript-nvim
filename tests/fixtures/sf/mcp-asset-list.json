@@ -1,0 +1,33 @@
+{
+  "status": 0,
+  "result": {
+    "assets": [
+      {
+        "id": "1XO000000000001",
+        "name": "McpTool__lookup_order",
+        "label": "Lookup Order",
+        "kind": "MCP_TOOL",
+        "active": true,
+        "availableAsAgentAction": true,
+        "description": "Look up an order by ID"
+      },
+      {
+        "id": "1XO000000000002",
+        "name": "McpTool__disabled_tool",
+        "label": "Disabled Tool",
+        "kind": "MCP_TOOL",
+        "active": false,
+        "availableAsAgentAction": false,
+        "description": "Not allowlisted"
+      },
+      {
+        "id": "1XO000000000003",
+        "name": "OrderResource",
+        "label": "Order Resource",
+        "kind": "MCP_RESOURCE",
+        "active": true
+      }
+    ]
+  },
+  "warnings": []
+}
