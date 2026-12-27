@@ -279,7 +279,7 @@ function M.verify(js_path, on_done, timeout_ms)
   timeout_ms = timeout_ms or M.VERIFY_TIMEOUT_MS
   local stdout_buf, stderr_buf = '', ''
   local done = false
-  local exited, emitted, outcome, description = false, false, false, ''
+  local exited, emitted, outcome, description, meta = false, false, false, '', nil
   local proc
   local timer = vim.uv.new_timer()
   local t0 = vim.uv.hrtime()
@@ -294,15 +294,15 @@ function M.verify(js_path, on_done, timeout_ms)
       timer:close()
     end
     vim.schedule(function()
-      on_done(outcome and not unsafe, description, unsafe)
+      on_done(outcome and not unsafe, description, unsafe, meta)
     end)
   end
 
-  local function finish(ok, detail)
+  local function finish(ok, detail, result_meta)
     if done then
       return
     end
-    done, outcome, description = true, ok, detail
+    done, outcome, description, meta = true, ok, detail, result_meta
     if exited or not proc then
       emit(false)
       return
@@ -346,7 +346,13 @@ function M.verify(js_path, on_done, timeout_ms)
         and type(msg.result) == 'table'
         and type(msg.result.capabilities) == 'table'
       then
-        finish(true, ('initialize answered in %dms'):format(math.floor((vim.uv.hrtime() - t0) / 1e6)))
+        local stp = msg.result.capabilities.semanticTokensProvider
+        local has_semantic_tokens = stp ~= nil and stp ~= false and stp ~= vim.NIL
+        finish(
+          true,
+          ('initialize answered in %dms'):format(math.floor((vim.uv.hrtime() - t0) / 1e6)),
+          { semantic_tokens = has_semantic_tokens }
+        )
         return
       end
       if ok and type(msg) == 'table' and msg.id == 1 then
@@ -538,7 +544,7 @@ function M.install(on_done)
         reject('npm install succeeded but the server entrypoint is missing')
         return
       end
-      M.verify(js, function(ok, detail, cleanup_pending)
+      M.verify(js, function(ok, detail, cleanup_pending, meta)
         if cleanup_pending then
           on_result(false, 'server cleanup unconfirmed; staging directory retained: ' .. dir, true)
           return
@@ -547,7 +553,13 @@ function M.install(on_done)
           reject(detail)
           return
         end
-        local saved, save_err = write_state(dir, { version = version, path = path, verified = true, reason = detail })
+        local saved, save_err = write_state(dir, {
+          version = version,
+          path = path,
+          verified = true,
+          reason = detail,
+          semanticTokens = meta and meta.semantic_tokens or false,
+        })
         if saved then
           saved, save_err = activate(name, previous)
         end

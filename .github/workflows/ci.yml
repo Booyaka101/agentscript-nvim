@@ -34,6 +34,7 @@ jobs:
       - run: nvim -l tests/test_install.lua
         env:
           AGENTSCRIPT_TEST_OFFLINE: '1'
+      - run: nvim -l tests/test_sf.lua
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20

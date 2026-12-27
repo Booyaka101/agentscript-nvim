@@ -1,0 +1,30 @@
+{
+  "status": 0,
+  "result": {
+    "status": "COMPLETED",
+    "runId": "4KB000000000011",
+    "testCases": [
+      {
+        "testNumber": 1,
+        "subjectResponse": "{\"userInput\":\"Where is my order?\"}",
+        "testScorerResults": [
+          {
+            "scorerName": "topic_assertion",
+            "scorerResponse": "{\"status\":\"PASS\",\"score\":1}"
+          }
+        ]
+      },
+      {
+        "testNumber": 2,
+        "subjectResponse": "{\"userInput\":\"Escalate me now\"}",
+        "testScorerResults": [
+          {
+            "scorerName": "topic_assertion",
+            "scorerResponse": "{\"status\":\"FAIL\",\"score\":0,\"expectedValue\":\"escalation\",\"actualValue\":\"off_topic\",\"reasoning\":\"Routed to off_topic instead of escalation\"}"
+          }
+        ]
+      }
+    ]
+  },
+  "warnings": []
+}

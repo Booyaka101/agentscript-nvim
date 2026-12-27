@@ -1,0 +1,25 @@
+{
+  "status": 1,
+  "result": {
+    "status": "COMPLETED",
+    "runId": "4KB000000000012",
+    "subjectName": "Nvim_Probe",
+    "testCases": [
+      {
+        "testNumber": 1,
+        "status": "ERROR",
+        "testResults": [
+          {
+            "name": "topic_sequence_match",
+            "result": "FAILURE",
+            "status": "COMPLETED",
+            "expectedValue": "escalation",
+            "actualValue": "ambiguous_question",
+            "errorMessage": "Expected topic escalation"
+          }
+        ]
+      }
+    ]
+  },
+  "warnings": []
+}

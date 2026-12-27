@@ -1,0 +1,12 @@
+{
+  "status": 0,
+  "result": [
+    {
+      "fullName": "Nvim_Probe_Test",
+      "id": "0xT000000000001",
+      "type": "AiTestingDefinition",
+      "createdDate": "2026-12-20T10:00:00.000Z"
+    }
+  ],
+  "warnings": []
+}

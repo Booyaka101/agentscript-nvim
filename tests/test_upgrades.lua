@@ -321,7 +321,142 @@ check(ok and install.active().previous == '.', 'legacy upgrade records previous 
 ok = run(install.rollback)
 check(ok and install.server_js() == legacy_js and install.state().version == '8.0.0', 'legacy rollback succeeds')
 
+-- LSP root_markers order: sfdx-project.json anchors Salesforce DX projects first.
+local lsp_cfg = dofile(vim.fs.joinpath(root, 'lsp', 'agentscript.lua'))
+check(
+  vim.deep_equal(lsp_cfg.root_markers, { 'sfdx-project.json', 'package.json', '.git' }),
+  'lsp/agentscript.lua root_markers prioritizes sfdx-project.json'
+)
+
+-- Fallback syntax: subagent & topic as agentscriptBlock, @subagent.* as agentscriptRef.
+vim.cmd('syntax enable')
+local syn_buf = vim.api.nvim_create_buf(false, true)
+vim.api.nvim_set_current_buf(syn_buf)
+vim.api.nvim_buf_set_lines(syn_buf, 0, -1, false, {
+  'subagent order_status:',
+  'topic legacy_topic:',
+  '    go: @utils.transition to @subagent.order_status',
+  '    | see @subagent.order_status',
+})
+vim.bo[syn_buf].filetype = 'agentscript'
+vim.cmd('runtime! syntax/agentscript.vim')
+check(
+  vim.fn.synIDattr(vim.fn.synID(1, 1, true), 'name') == 'agentscriptBlock',
+  'syntax: subagent highlights as agentscriptBlock'
+)
+check(
+  vim.fn.synIDattr(vim.fn.synID(2, 1, true), 'name') == 'agentscriptBlock',
+  'syntax: topic remains agentscriptBlock for backward compatibility'
+)
+check(
+  vim.fn.synIDattr(vim.fn.synID(3, 30, true), 'name') == 'agentscriptRef'
+    and vim.fn.synIDattr(vim.fn.synID(3, 32, true), 'name') == 'agentscriptRef'
+    and vim.fn.synIDattr(vim.fn.synID(4, 13, true), 'name') == 'agentscriptRef',
+  'syntax: @subagent.* matches cleanly as agentscriptRef'
+)
+vim.api.nvim_buf_delete(syn_buf, { force = true })
+
+-- Semantic token capability recording and checkhealth optional tree-sitter messaging.
+local sem_tmp = tmp .. '-semantic'
+install.dir = function()
+  return sem_tmp
+end
+version, behavior = '9.9.3', '9.9.3=semantic'
+ok = run(install.install)
+local sem_state = install.state()
+check(ok and sem_state and sem_state.semanticTokens == true, 'install records semanticTokens=true from capabilities')
+
+local function run_health_capture(mock_clients)
+  local msgs = {}
+  local saved_health = vim.health
+  local saved_sf = package.loaded['agentscript-nvim.sf']
+  local saved_ts = package.loaded['agentscript-nvim.treesitter']
+  local saved_get_clients = vim.lsp.get_clients
+  vim.health = setmetatable({}, {
+    __index = function(_, kind)
+      return function(message, advice)
+        table.insert(msgs, { kind = kind, msg = message, advice = advice })
+      end
+    end,
+  })
+  package.loaded['agentscript-nvim.sf'] = {
+    exe = function()
+      return nil
+    end,
+    INSTALL_DOC = 'test',
+  }
+  package.loaded['agentscript-nvim.treesitter'] = {
+    available = function()
+      return false
+    end,
+  }
+  vim.lsp.get_clients = function()
+    return mock_clients or {}
+  end
+  require('agentscript-nvim.health').check()
+  vim.health = saved_health
+  package.loaded['agentscript-nvim.sf'] = saved_sf
+  package.loaded['agentscript-nvim.treesitter'] = saved_ts
+  vim.lsp.get_clients = saved_get_clients
+  return msgs
+end
+
+local function health_text(msgs)
+  local parts = {}
+  for _, m in ipairs(msgs) do
+    table.insert(parts, tostring(m.kind) .. ':' .. tostring(m.msg))
+    if type(m.advice) == 'table' then
+      for _, a in ipairs(m.advice) do
+        table.insert(parts, 'advice:' .. tostring(a))
+      end
+    end
+  end
+  return table.concat(parts, '\n')
+end
+
+local txt_managed = health_text(run_health_capture({}))
+check(
+  txt_managed:find('optional: LSP semantic tokens supported by managed server', 1, true) ~= nil
+    and txt_managed:find('C compiler', 1, true) == nil,
+  'checkhealth: managed server semanticTokens marks tree-sitter optional without C compiler nudge'
+)
+
+-- Without semanticTokens in state, an active LSP client with semanticTokensProvider also suffices.
+local no_sem_tmp = tmp .. '-nosem'
+install.dir = function()
+  return no_sem_tmp
+end
+version, behavior = '9.9.4', '9.9.4=ok'
+ok = run(install.install)
+check(
+  ok and install.state() and install.state().semanticTokens == false,
+  'install records semanticTokens=false when absent'
+)
+
+local txt_client = health_text(run_health_capture({
+  {
+    name = 'agentscript',
+    server_capabilities = { semanticTokensProvider = { full = true } },
+    supports_method = function()
+      return true
+    end,
+  },
+}))
+check(
+  txt_client:find('optional: LSP semantic tokens supported by active LSP client', 1, true) ~= nil
+    and txt_client:find('C compiler', 1, true) == nil,
+  'checkhealth: active LSP client semanticTokensProvider marks tree-sitter optional'
+)
+
+local txt_plain = health_text(run_health_capture({}))
+check(
+  txt_plain:find('using fallback regex syntax', 1, true) ~= nil and txt_plain:find('C compiler', 1, true) ~= nil,
+  'checkhealth: without semanticTokens, keeps tree-sitter build hint'
+)
+
 vim.fn.delete(tmp, 'rf')
 vim.fn.delete(legacy, 'rf')
+vim.fn.delete(sem_tmp, 'rf')
+vim.fn.delete(no_sem_tmp, 'rf')
 print(failures == 0 and 'UPGRADE TESTS PASSED' or (failures .. ' TEST(S) FAILED'))
 os.exit(failures == 0 and 0 or 1)

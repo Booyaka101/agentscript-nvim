@@ -9,6 +9,23 @@ local SOURCE_LABEL = {
   npx = 'npx fallback',
 }
 
+local function lsp_semantic_tokens(state)
+  for _, client in ipairs(vim.lsp.get_clients({ name = 'agentscript' })) do
+    local caps = client.server_capabilities
+    local stp = caps and caps.semanticTokensProvider
+    if
+      (stp ~= nil and stp ~= false and stp ~= vim.NIL)
+      or (type(client.supports_method) == 'function' and client:supports_method('textDocument/semanticTokens/full'))
+    then
+      return true, 'active LSP client'
+    end
+  end
+  if state and state.semanticTokens == true then
+    return true, 'managed server'
+  end
+  return false
+end
+
 local function check_plugin()
   local health = vim.health
   health.start('agentscript-nvim')
@@ -83,6 +100,11 @@ local function check_plugin()
     health.info('managed install: never run (:AgentScriptInstall installs a version-verified server)')
   end
 
+  local has_semantic_tokens, sem_source = lsp_semantic_tokens(state)
+  if has_semantic_tokens then
+    health.ok('LSP semantic tokens: supported (' .. sem_source .. ')')
+  end
+
   local ts = require('agentscript-nvim.treesitter')
   if ts.available() then
     local st = ts.state()
@@ -121,6 +143,12 @@ local function check_plugin()
         )
       end
     end
+  elseif has_semantic_tokens then
+    health.ok(
+      ('tree-sitter parser not built (optional: LSP semantic tokens supported by %s; fallback regex syntax covers non-LSP buffers)'):format(
+        sem_source
+      )
+    )
   else
     health.info('tree-sitter parser not built (using fallback regex syntax)', {
       'run :AgentScriptTSBuild (needs npm, tar and a C compiler: cc/gcc/clang/zig)',
@@ -130,7 +158,9 @@ end
 
 local function check_sf()
   local health = vim.health
-  health.start('agentscript-nvim: sf (:AgentScriptValidate, :AgentScriptPreview)')
+  health.start(
+    'agentscript-nvim: sf (:AgentScriptValidate, :AgentScriptPreview, :AgentScriptPublish, :AgentScriptMcpActions, :AgentScriptMcpList, :AgentScriptTestRun)'
+  )
   local sf = require('agentscript-nvim.sf')
   local install = require('agentscript-nvim.install')
   if not sf.exe() then
@@ -175,8 +205,11 @@ local function check_sf()
       { 'update the Salesforce CLI; the agent commands ship with it: ' .. sf.INSTALL_DOC }
     )
   end
-  local org = require('agentscript-nvim').opts.target_org
-  health.info('target org: ' .. (org or "sf's default (set target_org in setup() to pin one)"))
+  local opts = require('agentscript-nvim').opts
+  health.info('target org: ' .. (opts.target_org or "sf's default (set target_org in setup() to pin one)"))
+  if opts.validate_on_save then
+    health.info('validate_on_save: enabled (runs :AgentScriptValidate on authoring bundle saves)')
+  end
 end
 
 function M.check()

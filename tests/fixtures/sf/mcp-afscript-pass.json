@@ -1,0 +1,26 @@
+{
+  "status": 0,
+  "result": {
+    "actions": [
+      {
+        "name": "lookup_order",
+        "actionBlock": "lookup_order:\n    description: \"Look up an order by ID\"\n    target: \"mcp://0XS000000000001/lookup_order\"",
+        "reasoningReference": "lookup_order: @actions.lookup_order"
+      }
+    ],
+    "bundle": {
+      "name": "Nvim_Probe",
+      "file": "force-app/main/default/aiAuthoringBundles/Nvim_Probe/Nvim_Probe.agent",
+      "subagents": [
+        {
+          "name": "escalation",
+          "added": [
+            "lookup_order"
+          ],
+          "skipped": []
+        }
+      ]
+    }
+  },
+  "warnings": []
+}

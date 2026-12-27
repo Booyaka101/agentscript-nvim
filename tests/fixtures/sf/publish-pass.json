@@ -1,0 +1,19 @@
+{
+  "status": 0,
+  "result": {
+    "success": true,
+    "botDeveloperName": "Nvim_Probe",
+    "deployedComponents": [
+      "AiAuthoringBundle:Nvim_Probe"
+    ],
+    "retrievedComponents": [
+      "Bot:Nvim_Probe",
+      "BotVersion:Nvim_Probe.v1"
+    ],
+    "summary": {
+      "deployed": 1,
+      "retrieved": 2
+    }
+  },
+  "warnings": []
+}

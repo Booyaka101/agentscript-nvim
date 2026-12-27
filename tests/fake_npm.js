@@ -29,7 +29,10 @@ if (!mode) {
 }
 const dist = path.join('node_modules', '@sf-agentscript', 'lsp-server', 'dist');
 fs.mkdirSync(dist, { recursive: true });
-fs.copyFileSync(
-  path.join(__dirname, mode === 'crash' ? 'stub_server_crash.js' : 'stub_server_ok.js'),
-  path.join(dist, 'index.js')
-);
+const stub =
+  mode === 'crash'
+    ? 'stub_server_crash.js'
+    : mode === 'semantic'
+      ? 'stub_server_semantic.js'
+      : 'stub_server_ok.js';
+fs.copyFileSync(path.join(__dirname, stub), path.join(dist, 'index.js'));
